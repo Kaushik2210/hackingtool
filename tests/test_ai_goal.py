@@ -324,3 +324,11 @@ def test_run_calls_model_exactly_once(monkeypatch, tmp_path):
     monkeypatch.setattr(ai_goal.prompt, "simple", lambda *a, **k: next(answers))
     ai_goal.run("obj")
     assert counter["n"] == 1
+
+
+def test_ctrl_c_stops_the_step_not_the_program(tmp_path, monkeypatch):
+    def interrupted(*a, **k):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(ai_goal.subprocess, "run", interrupted)
+    ai_goal._run_step(ai_goal.Step("sleep", ["sleep", "9"], "", True), 1, 1, tmp_path)
+    assert "step 1 interrupted" in (tmp_path / "run.log").read_text(encoding="utf-8")

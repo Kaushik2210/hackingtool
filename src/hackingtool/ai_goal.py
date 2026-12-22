@@ -159,6 +159,10 @@ def _run_step(step: Step, n: int, total: int, workspace: Path) -> None:
         console.print(f"[error]✗ step {n} timed out after {STEP_TIMEOUT}s[/error]")
         _audit(workspace, f"step {n} TIMEOUT after {STEP_TIMEOUT}s")
         return
+    except KeyboardInterrupt:          # stop this step, not the whole program
+        console.print(f"\n[warning]⚠ step {n} interrupted[/warning]")
+        _audit(workspace, f"step {n} interrupted")
+        return
     except OSError as exc:
         console.print(f"[error]✗ step {n} failed to launch: {escape(str(exc))}[/error]")
         _audit(workspace, f"step {n} launch-failed: {exc}")
