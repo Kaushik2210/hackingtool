@@ -31,6 +31,7 @@ def run_pipeline(e: Engagement, pipeline_name: str = "recon") -> list[findings_m
     ts = datetime.now(timezone.utc).isoformat()
     all_findings: list[findings_mod.Finding] = []
     forward: list[str] = list(e.targets)
+    executed = False   # did any step actually run?
 
     for step in pipeline["steps"]:
         tool = step["tool"]
@@ -47,7 +48,9 @@ def run_pipeline(e: Engagement, pipeline_name: str = "recon") -> list[findings_m
             if proc.returncode != 0:
                 tail = (proc.stderr or "").strip().splitlines()[-3:]
                 e.log(f"{tool}: exit {proc.returncode}; stderr: {' | '.join(tail)}")
+            executed = True
         except subprocess.TimeoutExpired as exc:
+            executed = True
             raw = exc.stdout or ""                       # keep records emitted before the deadline
             if isinstance(raw, bytes):
                 raw = raw.decode("utf-8", "replace")
@@ -73,6 +76,11 @@ def run_pipeline(e: Engagement, pipeline_name: str = "recon") -> list[findings_m
             forward = kept
         e.log(f"{tool}: {len(parsed)} findings, {len(forward)} forwarded")
         all_findings.extend(parsed)
+
+    if not executed:
+        # Saving an empty list here would wipe the previous run's results.
+        e.log("no pipeline tool could run; keeping previous findings")
+        return all_findings
 
     findings_mod.save_findings(e.findings_file, all_findings)
     e.add_run({"pipeline": pipeline_name, "at": ts, "findings": len(all_findings)})
