@@ -152,3 +152,12 @@ def test_project_page_still_opens_normal_links(monkeypatch):
     t.PROJECT_URL = "https://github.com/ffuf/ffuf"
     t.show_project_page()
     assert opened == ["https://github.com/ffuf/ffuf"]
+
+
+def test_update_handles_pip3(monkeypatch):
+    # "pip3 install X" tools used to report that no update method existed.
+    run = []
+    monkeypatch.setattr(core, "_run_shell", lambda c: run.append(c) or 0)
+    monkeypatch.setattr(core.HackingTool, "is_installed", property(lambda self: True))
+    _tool(["sudo pip3 install dnstwist"]).update()
+    assert run == ["sudo pip3 install --upgrade dnstwist"]
