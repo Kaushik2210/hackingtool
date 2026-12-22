@@ -1,4 +1,6 @@
 """Tool detail screen: gated Run/Reinstall/Uninstall drop to a real TTY via App.suspend()."""
+import traceback
+
 from textual.app import ComposeResult
 from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
@@ -63,8 +65,16 @@ class ToolScreen(HTScreen):
                 fn()
             except SystemExit:
                 pass  # a tool quitting itself must not quit the TUI
+            except KeyboardInterrupt:
+                print("Interrupted.")
             except BaseException:
+                traceback.print_exc()
                 self.app.bell()
+            # leaving suspend() redraws the TUI over everything the tool printed
+            try:
+                input("Press Enter to return to hackingtool…")
+            except (EOFError, KeyboardInterrupt, OSError):
+                pass
         # reflect the tool's new install state in the detail line
         try:
             self._row.installed = bool(self._row.obj.is_installed())

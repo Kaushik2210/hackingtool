@@ -91,3 +91,28 @@ def test_back_pops_screen():
             assert not isinstance(pilot.app.screen, ToolScreen)
 
     asyncio.run(run())
+
+
+def test_waits_before_redrawing_over_tool_output(monkeypatch):
+    # The TUI redrew as soon as the tool returned, hiding everything it printed.
+    row = _row()
+    waited = []
+    monkeypatch.setattr("builtins.input", lambda *a: waited.append(row.obj.ran))
+
+    async def run():
+        async with _App(row).run_test() as pilot:
+            await _until_screen(pilot, ToolScreen)
+            pilot.app.suspend = lambda: contextlib.nullcontext()
+            ol = pilot.app.screen.query_one("#tool-actions", OptionList)
+            ol.focus()
+            ol.highlighted = ol.get_option_index("run")
+            await pilot.press("enter")
+            await _until_screen(pilot, PermissionModal)
+            await pilot.press("enter")
+            for _ in range(40):
+                await pilot.pause()
+                if waited:
+                    break
+            assert waited == [True]   # paused once, after the tool ran
+
+    asyncio.run(run())
