@@ -100,3 +100,16 @@ def test_run_headless_dispatches(tmp_path, monkeypatch):
     assert called["run"] == "recon"
     assert called["report"] is True
     assert called["summary"] is True
+
+
+def test_classic_menu_runs_slash_commands(monkeypatch):
+    # The classic menu searched for "quit" / "config" instead of running them.
+    searched, configured = [], []
+    inputs = iter(["/config theme", "", "/subdomain", "/quit"])
+    monkeypatch.setattr(hackingtool, "build_menu", lambda: None)
+    monkeypatch.setattr(hackingtool, "ask", lambda *a, **k: next(inputs))
+    monkeypatch.setattr(hackingtool, "search_tools", lambda query=None: searched.append(query))
+    monkeypatch.setattr(hackingtool, "config_command", configured.append)
+    hackingtool.interact_menu()
+    assert configured == ["theme"]
+    assert searched == ["subdomain"]
