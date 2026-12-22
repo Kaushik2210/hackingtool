@@ -65,8 +65,13 @@ class UninstallTool(HackingTool):
 
         if USER_CONFIG_DIR.exists() and Confirm.ask(
                 f"Remove your data + installed tools at {USER_CONFIG_DIR} now?", default=False):
-            shutil.rmtree(str(USER_CONFIG_DIR), ignore_errors=True)
-            console.print(f"[success]✔ Removed {USER_CONFIG_DIR}[/success]")
+            try:
+                shutil.rmtree(str(USER_CONFIG_DIR))
+            except OSError as exc:  # e.g. files left behind by a sudo install
+                console.print(f"[error]✘ Could not remove all of {USER_CONFIG_DIR}: {exc}[/error]",
+                              highlight=False)
+            else:
+                console.print(f"[success]✔ Removed {USER_CONFIG_DIR}[/success]")
 
 
 class ToolManager(HackingToolsCollection):
