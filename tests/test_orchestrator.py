@@ -70,3 +70,12 @@ def test_scope_out_host_not_forwarded(tmp_path, monkeypatch):
     assert "admin.example.com" not in captured["httpx"]
     assert "good.example.com" in captured["httpx"]
     assert "scope-out" in e.log_file.read_text()
+
+
+def test_run_with_no_tools_keeps_previous_findings(tmp_path, monkeypatch):
+    _root(tmp_path, monkeypatch)
+    e = engagement.create("acme", targets=["example.com"])
+    e.findings_file.write_text("[]  ", encoding="utf-8")   # stands in for earlier results
+    monkeypatch.setattr(orchestrator.shutil, "which", lambda t: None)
+    assert orchestrator.run_pipeline(e) == []
+    assert e.findings_file.read_text(encoding="utf-8") == "[]  "
