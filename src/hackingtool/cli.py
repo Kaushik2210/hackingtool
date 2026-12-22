@@ -655,6 +655,14 @@ def config_command(arg: str = "") -> None:
 
 # ── Main interaction loop ──────────────────────────────────────────────────────
 
+# Slash words the classic menu hands to the shared grammar; anything else after
+# "/" is still an inline search.
+_SLASH_COMMANDS = frozenset(
+    "quit q exit back b help ? h tags search run open panes jobs attach kill config "
+    "ai recommend r skill goal find discover clear cls uninstall remove update".split()
+)
+
+
 def interact_menu():
     while True:
         try:
@@ -673,6 +681,18 @@ def interact_menu():
                 continue
 
             if raw.startswith("/"):
+                word = raw[1:].split(maxsplit=1)[0].lower() if raw[1:].strip() else ""
+                if word in _SLASH_COMMANDS:
+                    from hackingtool import prompt
+                    sig = prompt.dispatch(raw, prompt.PromptCtx("home"))
+                    if sig is prompt.QUIT:
+                        break
+                    if isinstance(sig, prompt.Open):
+                        prompt.open_mention(sig.mention)
+                    elif word not in ("help", "?", "h", "search", "clear", "cls", "back", "b"):
+                        # build_menu() clears the screen; let the output be read
+                        ask("[dim]Press Enter to return[/dim]", default="")
+                    continue
                 # Inline search: /subdomain → search immediately
                 query = raw[1:].strip()
                 search_tools(query=query if query else None)
