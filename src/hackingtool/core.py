@@ -88,8 +88,17 @@ def _cmd_logger() -> logging.Logger:
     return logger
 
 
+def _in_tools_dir(path: str = "") -> str:
+    """Resolve a clone / tool path against the tools directory, not the launch dir."""
+    from hackingtool.config import get_tools_dir
+    return os.path.join(str(get_tools_dir()), path)
+
+
 def _run_shell(cmd: str) -> int:
     """Run a catalog/tool shell one-liner and return its real exit code.
+
+    Runs in the tools directory, so relative ``git clone`` / ``cd`` / ``rm`` in
+    catalog commands land where the tools are later looked up.
 
     Catalog commands are user-chosen shell strings (with &&, pipes, redirects),
     so they legitimately need a shell — unlike code we build from untrusted input.
@@ -99,7 +108,7 @@ def _run_shell(cmd: str) -> int:
     attacker input.
     """
     try:
-        rc = subprocess.run(cmd, shell=True).returncode
+        rc = subprocess.run(cmd, shell=True, cwd=_in_tools_dir()).returncode
     except KeyboardInterrupt:
         console.print("\n[warning]⚠ Interrupted.[/warning]")
         rc = 130
@@ -210,7 +219,7 @@ class HackingTool:
                     repo_url = [p for p in parts if p.startswith("http")]
                     if repo_url:
                         dirname = repo_url[0].rstrip("/").rsplit("/", 1)[-1].replace(".git", "")
-                        if os.path.isdir(dirname):
+                        if os.path.isdir(_in_tools_dir(dirname)):
                             return True
         return False
 
@@ -355,7 +364,7 @@ class HackingTool:
                 repo = [p for p in ic.split() if p.startswith("http")]
                 if repo:
                     d = repo[0].rstrip("/").rsplit("/", 1)[-1].replace(".git", "")
-                    if os.path.isdir(d):
+                    if os.path.isdir(_in_tools_dir(d)):
                         return True
         return False
 
@@ -468,7 +477,7 @@ class HackingTool:
                 repo_urls = [p for p in parts if p.startswith("http")]
                 if repo_urls:
                     dirname = repo_urls[0].rstrip("/").rsplit("/", 1)[-1].replace(".git", "")
-                    if os.path.isdir(dirname):
+                    if os.path.isdir(_in_tools_dir(dirname)):
                         console.print(f"[cyan]→ git -C {dirname} pull[/cyan]")
                         failed |= _run_shell(f"git -C {dirname} pull") != 0
                         updated = True
@@ -510,8 +519,8 @@ class HackingTool:
                     url_idx = parts.index(repo_urls[0])
                     if url_idx + 1 < len(parts):
                         dirname = parts[url_idx + 1]
-                    if os.path.isdir(dirname):
-                        return os.path.abspath(dirname)
+                    if os.path.isdir(_in_tools_dir(dirname)):
+                        return os.path.abspath(_in_tools_dir(dirname))
 
         # 2. Check binary location via which
         if self.RUN_COMMANDS:
@@ -521,8 +530,8 @@ class HackingTool:
                 cd_part = cmd.split("&&")[0].strip()
                 if cd_part.startswith("cd "):
                     d = cd_part[3:].strip()
-                    if os.path.isdir(d):
-                        return os.path.abspath(d)
+                    if os.path.isdir(_in_tools_dir(d)):
+                        return os.path.abspath(_in_tools_dir(d))
             binary = cmd.split()[0] if cmd else ""
             if binary.startswith("sudo"):
                 binary = cmd.split()[1] if len(cmd.split()) > 1 else ""
