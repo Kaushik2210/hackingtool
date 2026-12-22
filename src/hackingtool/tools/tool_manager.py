@@ -22,9 +22,12 @@ class UpdateTool(HackingTool):
         mgr = CURRENT_OS.pkg_manager
         cmd = PACKAGE_UPDATE_CMDS.get(mgr)
         if cmd:
-            priv = "" if (CURRENT_OS.system == "macos" or os.geteuid() == 0) else "sudo "
+            # brew refuses to run as root, on Linux as well as macOS
+            priv = "" if (mgr == "brew" or os.geteuid() == 0) else "sudo "
+            # sudo only covers the command it prefixes, so repeat it across && chains
+            cmd = " && ".join(priv + part for part in cmd.split(" && "))
             # shell=True needed — cmd contains && chains; strings are hardcoded, not user input
-            subprocess.run(f"{priv}{cmd}", shell=True, check=False)
+            subprocess.run(cmd, shell=True, check=False)
         else:
             console.print("[warning]Unknown package manager — update manually.[/warning]")
 
