@@ -472,9 +472,10 @@ class HackingTool:
                         console.print(f"[cyan]→ git -C {dirname} pull[/cyan]")
                         failed |= _run_shell(f"git -C {dirname} pull") != 0
                         updated = True
-            elif "pip install" in ic:
-                # Re-run pip install (--upgrade)
+            elif "pip install" in ic or "pip3 install" in ic:
+                # Re-run with --upgrade ("pip3 install" does not contain "pip install")
                 upgrade_cmd = ic.replace("pip install", "pip install --upgrade")
+                upgrade_cmd = upgrade_cmd.replace("pip3 install", "pip3 install --upgrade")
                 console.print(f"[cyan]→ {upgrade_cmd}[/cyan]")
                 failed |= _run_shell(upgrade_cmd) != 0
                 updated = True
