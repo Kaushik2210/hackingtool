@@ -76,7 +76,8 @@ def ensure_user_files() -> None:
         save(dict(DEFAULT_CONFIG))
     env_file = USER_CONFIG_FILE.parent / ".env"
     if not env_file.exists():
-        env_file.write_text(_ENV_TEMPLATE, encoding="utf-8")
+        from hackingtool.storage import write_text
+        write_text(env_file, _ENV_TEMPLATE)   # atomic: never leave a half-written secrets file
         try:
             env_file.chmod(0o600)      # secrets file — owner-only
         except OSError:
@@ -226,7 +227,9 @@ def set_ai_key(value: str) -> tuple[bool, str]:
                 break
         else:
             lines.append(new_line)
-        env_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        from hackingtool.storage import write_text
+        write_text(env_file, "\n".join(lines) + "\n")  # atomic: a crash mid-write must not
+        # truncate .env — it may hold the user's AI key, GitHub token and other secrets.
     except (OSError, UnicodeError) as exc:
         return False, f"Could not save API key: {type(exc).__name__}"   # never echo the secret
     try:
