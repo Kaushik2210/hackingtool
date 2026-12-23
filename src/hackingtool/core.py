@@ -138,6 +138,10 @@ def _show_inline_help():
     ask("[dim]Press Enter to return[/dim]", default="")
 
 
+_INTERPRETERS = ("python", "python2", "python3", "bash", "sh", "ruby", "perl",
+                 "php", "java", "go", "node")
+
+
 class HackingTool:
     TITLE: str              = ""
     DESCRIPTION: str        = ""
@@ -208,7 +212,8 @@ class HackingTool:
             if cmd.startswith("sudo "):
                 cmd = cmd[5:].strip()
             binary = cmd.split()[0] if cmd else ""
-            if binary and binary not in (".", "echo", "cd"):
+            # An interpreter on PATH says nothing about the script it would run
+            if binary and binary not in (".", "echo", "cd", *_INTERPRETERS):
                 if shutil.which(binary):
                     return True
         # Check if git clone target dir exists

@@ -161,3 +161,13 @@ def test_update_handles_pip3(monkeypatch):
     monkeypatch.setattr(core.HackingTool, "is_installed", property(lambda self: True))
     _tool(["sudo pip3 install dnstwist"]).update()
     assert run == ["sudo pip3 install --upgrade dnstwist"]
+
+
+def test_interpreter_on_path_does_not_mean_installed(monkeypatch):
+    # "python3 tool.py" tools showed as installed just because python3 exists.
+    monkeypatch.setattr(core.shutil, "which", lambda b: "/usr/bin/" + b)
+    t = _tool(["git clone https://example.com/x/NotCloned.git"])
+    t.RUN_COMMANDS = ["cd NotCloned && sudo python3 tool.py"]
+    assert not t.is_installed
+    t.RUN_COMMANDS = ["nmap -h"]
+    assert t.is_installed
