@@ -121,7 +121,9 @@ def draft_report(e: Engagement) -> Path | None:
     out = (f"# Engagement: {e.name} — Report (AI DRAFT)\n\n{banner}\n"
            f"{narrative}\n\n---\n\n## Appendix — Verified findings\n\n"
            f"{render_report(e, findings)}\n")
-    e.report_draft_file.write_text(out)
+    from hackingtool.storage import write_text
+    write_text(e.report_draft_file, out)   # atomic: same reasoning as report.py —
+    # an interrupted write must not truncate the draft the operator is about to read.
     return e.report_draft_file
 
 

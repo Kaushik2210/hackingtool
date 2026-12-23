@@ -51,5 +51,7 @@ def render_report(e: Engagement, findings=None) -> str:
 
 
 def generate_report(e: Engagement) -> Path:
-    e.report_file.write_text(render_report(e))
+    from hackingtool.storage import write_text
+    write_text(e.report_file, render_report(e))   # atomic: a crash mid-write must not
+    # truncate a finished deliverable the operator is about to hand to a client.
     return e.report_file
