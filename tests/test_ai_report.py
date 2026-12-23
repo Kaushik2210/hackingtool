@@ -71,3 +71,24 @@ def test_groundedness_flags_foreign_host(tmp_path, monkeypatch):
 
 def test_demo_selfcheck_passes():
     ai_report.demo()
+
+
+def test_draft_report_is_atomic(tmp_path, monkeypatch):
+    # A crash mid-write must not truncate the draft; see storage.py.
+    import pytest
+
+    import hackingtool.storage as storage
+
+    e = _engagement_with_finding(tmp_path, monkeypatch)
+    monkeypatch.setattr(ai_report, "ask",
+                        lambda p: "## Executive Summary\nOne high issue.")
+    e.report_draft_file.parent.mkdir(parents=True, exist_ok=True)
+    e.report_draft_file.write_text("OLD DRAFT CONTENT", encoding="utf-8")
+
+    def flaky_replace(src, dst):
+        raise OSError("disk full")
+    monkeypatch.setattr(storage.os, "replace", flaky_replace)
+
+    with pytest.raises(OSError):
+        ai_report.draft_report(e)
+    assert e.report_draft_file.read_text(encoding="utf-8") == "OLD DRAFT CONTENT"
