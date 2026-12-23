@@ -63,7 +63,7 @@ tools:
       Chains the best-of-breed recon tools (subdomain enum, web probing, takeovers,
       port + vuln checks) into one automated pipeline against a domain.
     install: {commands: ["git clone https://github.com/six2dez/reconftw", "cd reconftw && ./install.sh"]}
-    run: ["./reconftw.sh -h"]
+    run: ["cd reconftw && ./reconftw.sh -h"]
     project_url: "https://github.com/six2dez/reconftw"
     usage:
       - ["full recon on a domain (no active attacks)", "./reconftw.sh -d target.com -r"]
