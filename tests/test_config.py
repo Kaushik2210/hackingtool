@@ -214,3 +214,44 @@ def test_config_command_github_no_token(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "GitHub" in out
     assert "no permissions" in out.lower()
+
+
+def test_set_ai_key_env_write_is_atomic(tmp_cfg, monkeypatch):
+    # A crash mid-write must never truncate .env — it can hold the AI key, the
+    # GitHub token and other settings. Simulate a failure partway through the
+    # write and confirm the ORIGINAL file (not a half-written one) survives.
+    env = tmp_cfg.parent / ".env"
+    original = "# hackingtool\nHACKINGTOOL_GITHUB_TOKEN=ghp_keepme\n"
+    env.write_text(original, encoding="utf-8")
+
+    real_replace = config.os.replace
+    calls = []
+
+    def flaky_replace(src, dst):
+        calls.append((src, dst))
+        raise OSError("disk full")
+
+    monkeypatch.setattr(config.os, "replace", flaky_replace)
+    ok, _ = config.set_ai_key("sk-ant-new-key")
+    assert not ok
+    assert calls, "expected the atomic write path (os.replace) to be used"
+    # The original file must be untouched — no truncation, no partial write.
+    assert env.read_text(encoding="utf-8") == original
+
+    monkeypatch.setattr(config.os, "replace", real_replace)
+
+
+def test_ensure_user_files_env_write_is_atomic(tmp_path, monkeypatch):
+    f = tmp_path / "config.json"
+    monkeypatch.setattr(config, "USER_CONFIG_FILE", f)
+    calls = []
+    real_replace = config.os.replace
+
+    def spy_replace(src, dst):
+        calls.append((src, dst))
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(config.os, "replace", spy_replace)
+    config.ensure_user_files()
+    assert calls, "expected ensure_user_files() to write .env atomically"
+    assert (f.parent / ".env").exists()
