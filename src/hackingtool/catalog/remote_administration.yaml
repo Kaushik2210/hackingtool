@@ -28,7 +28,7 @@ tools:
       commands:
         - git clone https://github.com/t3l3machus/Villain.git
         - pip3 install -r Villain/requirements.txt
-    run: ["python3 Villain.py -h"]
+    run: ["cd Villain && python3 Villain.py -h"]
     project_url: "https://github.com/t3l3machus/Villain"
     usage:
       - ["launch the interactive C2", "python3 Villain.py"]
@@ -52,7 +52,7 @@ tools:
       commands:
         - git clone https://github.com/t3l3machus/hoaxshell.git
         - pip3 install -r hoaxshell/requirements.txt
-    run: ["python3 hoaxshell.py -h"]
+    run: ["cd hoaxshell && python3 hoaxshell.py -h"]
     project_url: "https://github.com/t3l3machus/hoaxshell"
     usage:
       - ["start the handler on your attacker IP", "python3 hoaxshell.py -s <attacker-ip>"]

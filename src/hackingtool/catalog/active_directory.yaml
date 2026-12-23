@@ -136,7 +136,7 @@ tools:
       captures.
     system_pkgs: {which: Pcredz}
     install: {git: "https://github.com/lgandx/PCredz.git"}
-    run: ["./Pcredz -h"]
+    run: ["cd PCredz && ./Pcredz -h"]
     project_url: "https://github.com/lgandx/PCredz"
     usage:
       - ["parse a single pcap", "./Pcredz -f capture.pcap"]
