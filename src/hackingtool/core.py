@@ -94,6 +94,13 @@ def _in_tools_dir(path: str = "") -> str:
     return os.path.join(str(get_tools_dir()), path)
 
 
+def _which(binary: str, subdir: str = "") -> str | None:
+    """shutil.which, but "./x" and "~/x" mean what they mean when the command runs."""
+    if "/" in binary:
+        binary = os.path.join(_in_tools_dir(subdir), os.path.expanduser(binary))
+    return shutil.which(binary)
+
+
 def _run_shell(cmd: str) -> int:
     """Run a catalog/tool shell one-liner and return its real exit code.
 
@@ -207,14 +214,18 @@ class HackingTool:
         if self.RUN_COMMANDS:
             cmd = self.RUN_COMMANDS[0]
             # Handle "cd foo && binary --help" pattern
+            subdir = ""
             if "&&" in cmd:
+                head = cmd.split("&&")[0].strip()
+                if head.startswith("cd "):
+                    subdir = head[3:].strip()
                 cmd = cmd.split("&&")[-1].strip()
             if cmd.startswith("sudo "):
                 cmd = cmd[5:].strip()
             binary = cmd.split()[0] if cmd else ""
             # An interpreter on PATH says nothing about the script it would run
             if binary and binary not in (".", "echo", "cd", *_INTERPRETERS):
-                if shutil.which(binary):
+                if _which(binary, subdir):
                     return True
         # Check if git clone target dir exists
         if self.INSTALL_COMMANDS:
@@ -541,7 +552,7 @@ class HackingTool:
             binary = cmd.split()[0] if cmd else ""
             if binary.startswith("sudo"):
                 binary = cmd.split()[1] if len(cmd.split()) > 1 else ""
-            path = shutil.which(binary) if binary else None
+            path = _which(binary) if binary else None
             if path:
                 return os.path.dirname(os.path.realpath(path))
 
