@@ -60,7 +60,7 @@ class Sherlock(HackingTool):
                   "\t >>python3 sherlock --help"
     INSTALL_COMMANDS = [
         "git clone https://github.com/sherlock-project/sherlock.git",
-        "cd sherlock;sudo python3 -m pip install -r requirements.txt"
+        "cd sherlock && sudo python3 -m pip install .",
     ]
     PROJECT_URL = "https://github.com/sherlock-project/sherlock"
 
@@ -68,9 +68,11 @@ class Sherlock(HackingTool):
         from hackingtool.config import get_tools_dir
         from rich.prompt import Prompt
         name = Prompt.ask("Enter Username")
-        # Bug 3 fix: os.chdir() replaced with cwd= parameter
+        # Bug 5 fix: upstream dropped the top-level sherlock.py script and
+        # requirements.txt years ago; it now ships the sherlock_project
+        # package (pip install .) with no file named "sherlock" to run.
         subprocess.run(
-            ["python3", "sherlock", name],
+            ["python3", "-m", "sherlock_project", name],
             cwd=str(get_tools_dir() / "sherlock"),
         )
 

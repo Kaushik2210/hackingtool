@@ -171,3 +171,29 @@ def test_interpreter_on_path_does_not_mean_installed(monkeypatch):
     assert not t.is_installed
     t.RUN_COMMANDS = ["nmap -h"]
     assert t.is_installed
+
+
+def test_sherlock_runs_the_installed_package(monkeypatch, tmp_path):
+    # Upstream sherlock dropped the top-level sherlock.py script and
+    # requirements.txt; it's installed as the sherlock_project package.
+    from hackingtool import config
+    from hackingtool.tools.others import socialmedia_finder
+    from hackingtool.tools.others.socialmedia_finder import Sherlock
+
+    calls = []
+    monkeypatch.setattr(socialmedia_finder.subprocess, "run", lambda *a, **k: calls.append((a, k)))
+    monkeypatch.setattr(config, "get_tools_dir", lambda: tmp_path)
+    monkeypatch.setattr("rich.prompt.Prompt.ask", lambda *a, **k: "octocat")
+
+    Sherlock().run()
+
+    assert calls, "Sherlock.run() did not invoke subprocess.run"
+    args, kwargs = calls[0]
+    assert args[0] == ["python3", "-m", "sherlock_project", "octocat"]
+    assert kwargs["cwd"] == str(tmp_path / "sherlock")
+
+
+def test_sherlock_install_does_not_reference_missing_requirements_file():
+    from hackingtool.tools.others.socialmedia_finder import Sherlock
+
+    assert not any("requirements.txt" in c for c in Sherlock.INSTALL_COMMANDS)
