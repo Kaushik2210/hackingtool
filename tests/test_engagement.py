@@ -42,4 +42,13 @@ def test_log_appends(tmp_path, monkeypatch):
     _root(tmp_path, monkeypatch)
     e = engagement.create("acme")
     e.log("hello")
-    assert "hello" in e.log_file.read_text()
+    assert "hello" in e.log_file.read_text(encoding="utf-8")
+
+
+def test_log_handles_non_ascii(tmp_path, monkeypatch):
+    # log() routinely carries raw tool stderr, which can be non-ASCII — must
+    # not raise on a platform whose default encoding isn't utf-8 (Windows cp1252).
+    _root(tmp_path, monkeypatch)
+    e = engagement.create("acme")
+    e.log("nuclei: exit 1; stderr: \u2714 done \u2014 scan finished")
+    assert "\u2714" in e.log_file.read_text(encoding="utf-8")
