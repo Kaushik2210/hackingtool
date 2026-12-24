@@ -102,6 +102,30 @@ def test_run_headless_dispatches(tmp_path, monkeypatch):
     assert called["summary"] is True
 
 
+def test_ai_summary_write_is_atomic(tmp_path, monkeypatch):
+    # Same reasoning as report.generate_report / ai_report.draft_report: a crash
+    # mid-write must not truncate a finished summary.md, and non-ASCII AI output
+    # (em dashes, bullets) must not mangle on a non-UTF-8 platform default.
+    import hackingtool.engagement as engagement
+    import hackingtool.storage as storage
+    import pytest
+
+    monkeypatch.setattr(engagement, "ENGAGEMENTS_ROOT", tmp_path)
+    e = engagement.get_or_create("acme", ["example.com"])
+    (e.workspace / "summary.md").write_text("OLD SUMMARY", encoding="utf-8")
+
+    monkeypatch.setattr(hackingtool.ai_summary, "summarize", lambda e: "fresh \u2014 summary")
+
+    def flaky_replace(src, dst):
+        raise OSError("disk full")
+    monkeypatch.setattr(storage.os, "replace", flaky_replace)
+
+    args = hackingtool._build_arg_parser().parse_args(["--engagement", "acme", "--ai-summary"])
+    with pytest.raises(OSError):
+        hackingtool._run_headless(args)
+    assert (e.workspace / "summary.md").read_text(encoding="utf-8") == "OLD SUMMARY"
+
+
 def test_classic_menu_runs_slash_commands(monkeypatch):
     # The classic menu searched for "quit" / "config" instead of running them.
     searched, configured = [], []

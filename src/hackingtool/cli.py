@@ -808,7 +808,8 @@ def _run_headless(args) -> None:
             console.print("[yellow]No local model reachable (Ollama at :11434) — "
                           "skipping AI summary.[/yellow]")
         else:
-            (e.workspace / "summary.md").write_text(summary)
+            from hackingtool.storage import write_text
+            write_text(e.workspace / "summary.md", summary)  # atomic + utf-8, like report.py
             console.print(f"[green]AI summary ->[/green] {e.workspace / 'summary.md'}")
 
     if args.ai_report:
