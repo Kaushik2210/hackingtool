@@ -18,6 +18,32 @@ def test_validate_keeps_wellformed_and_sets_installed(monkeypatch):
     assert plan.steps[1].installed is False     # not on PATH → will skip at run
 
 
+def test_validate_catches_interpreter_with_missing_script(monkeypatch, tmp_path):
+    # "python3" being on PATH says nothing about whether the script it would
+    # run actually exists — this step must be marked NOT installed (and thus
+    # skipped), not run and fail with "can't open file".
+    monkeypatch.setattr(ai_goal.shutil, "which",
+                        lambda b: "/usr/bin/python3" if b == "python3" else None)
+    raw = {"target": "x", "steps": [
+        {"tool": "python3", "argv": ["python3", str(tmp_path / "missing.py"), "-d", "x"],
+         "why": ""},
+    ]}
+    plan = ai_goal._validate(raw)
+    assert plan.steps[0].installed is False
+
+
+def test_validate_interpreter_with_existing_script_is_installed(monkeypatch, tmp_path):
+    script = tmp_path / "real.py"
+    script.write_text("pass")
+    monkeypatch.setattr(ai_goal.shutil, "which",
+                        lambda b: "/usr/bin/python3" if b == "python3" else None)
+    raw = {"target": "x", "steps": [
+        {"tool": "python3", "argv": ["python3", str(script)], "why": ""},
+    ]}
+    plan = ai_goal._validate(raw)
+    assert plan.steps[0].installed is True
+
+
 def test_validate_drops_malformed_steps(monkeypatch):
     monkeypatch.setattr(ai_goal.shutil, "which", lambda b: None)
     raw = {"target": "x", "steps": [
