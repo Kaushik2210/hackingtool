@@ -13,7 +13,7 @@ from rich.markup import escape
 
 from hackingtool import ai_recommend, prompt, skill
 from hackingtool.constants import USER_CONFIG_DIR
-from hackingtool.core import console
+from hackingtool.core import _INTERPRETERS, console
 
 STEP_TIMEOUT = 1800
 GOALS_ROOT = USER_CONFIG_DIR / "goals"
@@ -34,9 +34,28 @@ class Plan:
     steps: list[Step] = field(default_factory=list)
 
 
+def _is_installed(argv: list[str]) -> bool:
+    """True if argv[0] is on PATH — and, when it's an interpreter, the script
+    argument after it also exists. Mirrors core.py's HackingTool.is_installed
+    fix: "python3" being on PATH says nothing about whether "subfinder.py"
+    (or whatever script argv[1:] names) is actually there — a model-planned
+    step like ["python3", "subfinder.py", "-d", target] would otherwise show
+    as installed and get RUN, failing with "can't open file", instead of
+    being correctly skipped with its install hint."""
+    exe = argv[0]
+    if shutil.which(exe) is None:
+        return False
+    if exe not in _INTERPRETERS:
+        return True
+    script = next((a for a in argv[1:] if not a.startswith("-")), None)
+    if script is None:
+        return True
+    return Path(script).expanduser().exists() or shutil.which(script) is not None
+
+
 def _validate(raw: dict) -> Plan:
     """Parsed model reply -> Plan. Drops any step whose argv isn't a non-empty
-    list of strings; sets installed from shutil.which(argv[0]). Never raises."""
+    list of strings; sets installed via _is_installed(argv). Never raises."""
     if not isinstance(raw, dict):
         return Plan("", [])
     target = str(raw.get("target", "")).strip()
@@ -49,7 +68,7 @@ def _validate(raw: dict) -> Plan:
                 and all(isinstance(a, str) for a in argv)):
             continue
         steps.append(Step(tool=argv[0], argv=argv, why=str(s.get("why", "")),
-                          installed=shutil.which(argv[0]) is not None,
+                          installed=_is_installed(argv),
                           install_hint=str(s.get("install", "")).strip()))
     return Plan(target, steps)
 
