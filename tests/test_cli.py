@@ -28,7 +28,7 @@ def test_legacy_overlay_titles_match_real_tools():
     import yaml
     import hackingtool.registry as registry
     f = registry.CATALOG_DIR / "legacy_overlays.yaml"
-    entries = (yaml.safe_load(f.read_text()) or {}).get("overlay", [])
+    entries = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("overlay", [])
     titles = {t.TITLE for t, _ in hackingtool._collect_all_tools()}
     missing = [e["title"] for e in entries if e["title"] not in titles]
     assert not missing, missing
