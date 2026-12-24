@@ -134,7 +134,7 @@ def test_generated_owners_file_is_current():
     sys.path.insert(0, "scripts")
     import gen_catalog_owners as gen
     from pathlib import Path
-    assert gen.render(gen.collect()) == Path(gen.OUT).read_text()
+    assert gen.render(gen.collect()) == Path(gen.OUT).read_text(encoding="utf-8")
 
 
 def test_known_good_owners_are_present():
