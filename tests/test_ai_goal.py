@@ -179,6 +179,22 @@ def test_run_step_survives_markup_in_output(monkeypatch, tmp_path):
     assert (tmp_path / "step-1-x.txt").read_text() == "found [/api/v1] endpoint\n"
 
 
+def test_run_step_survives_non_ascii_output(monkeypatch, tmp_path):
+    # Real tools routinely emit non-ASCII on stdout/stderr (unicode checkmarks,
+    # box-drawing, accented hostnames). write_text()/open() default to the
+    # platform encoding, which raises UnicodeEncodeError (not an OSError, so
+    # the broad `except OSError` wouldn't catch it) on a non-utf-8 default.
+    def fake_run(argv, **kw):
+        return subprocess.CompletedProcess(
+            argv, 1, stdout="found host: caf\u00e9.example.com \u2714\n",
+            stderr="\u2714 done \u2014 scan finished")
+    monkeypatch.setattr(ai_goal.subprocess, "run", fake_run)
+    step = ai_goal.Step("x", ["x"], "why", installed=True)
+    ai_goal._run_step(step, 1, 1, tmp_path)   # must not raise UnicodeEncodeError
+    assert "\u2714" in (tmp_path / "step-1-x.txt").read_text(encoding="utf-8")
+    assert "\u2714" in (tmp_path / "run.log").read_text(encoding="utf-8")
+
+
 def test_run_skips_uninstalled_and_runs_installed(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(ai_goal, "_toolbox", lambda: [])

@@ -154,7 +154,10 @@ def _audit(workspace: Path, msg: str) -> None:
     """Append one UTC-timestamped line to the goal's run.log. Never raises."""
     try:
         stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
-        with (workspace / "run.log").open("a") as fh:
+        # msg can carry raw stderr/objective text, which may be non-ASCII — pin
+        # utf-8 so this never raises UnicodeEncodeError (not an OSError, so the
+        # except below wouldn't catch it) and breaks the "never raises" promise.
+        with (workspace / "run.log").open("a", encoding="utf-8") as fh:
             fh.write(f"{stamp} {msg}\n")
     except OSError:
         pass
@@ -196,7 +199,9 @@ def _run_step(step: Step, n: int, total: int, workspace: Path) -> None:
         console.print(f"[success]✓ step {n} done[/success]")
         _audit(workspace, f"step {n} exit 0")
     try:
-        (workspace / f"step-{n}-{_slug(step.tool)}.txt").write_text(proc.stdout or "")
+        # proc.stdout is raw tool output — may be non-ASCII; pin utf-8 (see _audit).
+        (workspace / f"step-{n}-{_slug(step.tool)}.txt").write_text(
+            proc.stdout or "", encoding="utf-8")
     except OSError as exc:
         console.print(f"[error]✗ step {n} failed to write output: {escape(str(exc))}[/error]")
 
