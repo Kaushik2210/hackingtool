@@ -58,7 +58,10 @@ class Engagement:
 
     def log(self, msg: str) -> None:
         self.workspace.mkdir(parents=True, exist_ok=True)
-        with self.log_file.open("a") as fh:
+        # msg often carries raw subprocess stderr, which can be non-ASCII
+        # (unicode glyphs from a tool's own output) — pin utf-8 so a run never
+        # crashes mid-pipeline on a platform whose default encoding isn't utf-8.
+        with self.log_file.open("a", encoding="utf-8") as fh:
             fh.write(f"{_now()} {msg}\n")
 
     def add_run(self, run: dict) -> None:
