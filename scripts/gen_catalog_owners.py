@@ -32,7 +32,7 @@ def collect() -> list[str]:
     owners = set()
     for p in sorted(SRC.rglob("*")):
         if p.suffix in (".yaml", ".py") and p.is_file() and p.name != OUT.name:
-            found = _URL.findall(p.read_text(errors="ignore"))
+            found = _URL.findall(p.read_text(encoding="utf-8", errors="ignore"))
             owners.update(o for o in found if o.lower() not in _NOT_OWNERS)
     return sorted(owners, key=str.lower)
 
@@ -44,5 +44,5 @@ def render(owners: list[str]) -> str:
 
 if __name__ == "__main__":
     owners = collect()
-    OUT.write_text(render(owners))
+    OUT.write_text(render(owners), encoding="utf-8")
     print(f"wrote {OUT} — {len(owners)} owners")
