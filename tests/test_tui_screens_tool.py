@@ -11,9 +11,19 @@ from hackingtool.tui.widgets.permission import PermissionModal
 
 class _Fake:
     ran = False
+    _installed = False
 
     def run(self):
         self.ran = True
+
+    def install(self):
+        self._installed = True
+
+    @property
+    def is_installed(self):
+        # Real HackingTool.is_installed (core.py) is a @property, not a
+        # method — ToolScreen must read it without calling it.
+        return self._installed
 
 
 def _row():
@@ -72,6 +82,37 @@ def test_permission_gate_runs_fn():
                 if row.obj.ran:
                     break
             assert row.obj.ran
+
+    asyncio.run(run())
+
+
+def test_install_action_reflects_real_installed_state(monkeypatch):
+    # is_installed is a @property; reading it (not calling it) must correctly
+    # flip the detail line's installed state to True after install() runs.
+    # working.line()'s glyph crashes print() on a Windows cp1252 console — a
+    # separate, already-known pre-existing issue (see test_permission_gate_runs_fn)
+    # unrelated to this fix — so it's stubbed out here to isolate the behavior
+    # under test.
+    from hackingtool.tui.screens import tool as tool_mod
+    monkeypatch.setattr(tool_mod.working, "line", lambda suffix="": suffix)
+    row = ToolRow(index=0, title="Sublist3r", description="d", url="",
+                  installed=False, obj=_Fake())
+
+    async def run():
+        async with _App(row).run_test() as pilot:
+            await _until_screen(pilot, ToolScreen)
+            pilot.app.suspend = lambda: contextlib.nullcontext()
+            ol = pilot.app.screen.query_one("#tool-actions", OptionList)
+            ol.focus()
+            ol.highlighted = ol.get_option_index("install")
+            await pilot.press("enter")
+            await _until_screen(pilot, PermissionModal)
+            await pilot.press("enter")
+            for _ in range(40):
+                await pilot.pause()
+                if row.installed:
+                    break
+            assert row.installed is True
 
     asyncio.run(run())
 
