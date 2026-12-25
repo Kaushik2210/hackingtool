@@ -45,7 +45,12 @@ def tools_in(cat_index: int) -> list[ToolRow]:
     rows = []
     for j, t in enumerate(_active_tools(cat_index)):
         try:
-            installed = bool(t.is_installed())
+            # is_installed is a @property on HackingTool (core.py), not a
+            # method — calling it with () raises TypeError ('bool' object is
+            # not callable), which the broad except below silently swallowed,
+            # so every tool showed as "not installed" regardless of its real
+            # state.
+            installed = bool(t.is_installed)
         except Exception:
             installed = False
         rows.append(ToolRow(

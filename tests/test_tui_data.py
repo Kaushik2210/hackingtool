@@ -1,6 +1,24 @@
 from hackingtool.tui import data
 
 
+class _FakeTool:
+    """is_installed is a @property on the real HackingTool, not a method —
+    tools_in() must read it without calling it."""
+    TITLE = "FakeTool"
+    DESCRIPTION = ""
+    PROJECT_URL = ""
+
+    @property
+    def is_installed(self):
+        return True
+
+
+def test_tools_in_reads_is_installed_as_a_property(monkeypatch):
+    monkeypatch.setattr(data, "_active_tools", lambda cat_index: [_FakeTool()])
+    rows = data.tools_in(0)
+    assert rows[0].installed is True
+
+
 def test_categories_nonempty_and_shaped():
     cats = data.categories()
     assert len(cats) > 1

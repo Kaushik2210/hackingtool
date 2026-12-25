@@ -75,9 +75,12 @@ class ToolScreen(HTScreen):
                 input("Press Enter to return to hackingtool…")
             except (EOFError, KeyboardInterrupt, OSError):
                 pass
-        # reflect the tool's new install state in the detail line
+        # reflect the tool's new install state in the detail line.
+        # is_installed is a @property (core.py), not a method — calling it
+        # raised TypeError every time, silently swallowed below, so the
+        # detail line never updated after an install/uninstall.
         try:
-            self._row.installed = bool(self._row.obj.is_installed())
+            self._row.installed = bool(self._row.obj.is_installed)
         except Exception:
             pass
         self.query_one("#tool-detail", Static).update(self._detail_text())
