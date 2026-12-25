@@ -45,7 +45,7 @@ def _coerce(entry: dict) -> Sponsor | None:
 
 def _committed() -> list[Sponsor]:
     try:
-        raw = (yaml.safe_load(_YAML.read_text()) or {}).get("sponsors") or []
+        raw = (yaml.safe_load(_YAML.read_text(encoding="utf-8")) or {}).get("sponsors") or []
         return [s for s in (_coerce(e) for e in raw) if s]
     except Exception:
         return []

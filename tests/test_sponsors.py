@@ -33,6 +33,24 @@ def test_load_filters_untrusted_and_incomplete(monkeypatch, tmp_path):
     assert out[2].tier == "bronze"   # unknown tier -> default
 
 
+def test_load_handles_non_ascii_sponsor_name(monkeypatch, tmp_path):
+    # A maintainer PR pasting a tagline/name from a doc or web page commonly
+    # brings curly quotes along; on Windows (cp1252 default) reading the
+    # UTF-8-encoded file without pinning encoding="utf-8" raises
+    # UnicodeDecodeError on bytes like U+201D's 0xE2 0x80 0x9D ("maps to
+    # <undefined>" at 0x9d), crashing sponsor loading and the whole banner.
+    y = tmp_path / "sponsors.yaml"
+    y.write_text(
+        'sponsors:\n'
+        '  - {name: "Caf\u00e9\u201d Security", url: "https://cafe.example"}\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sp, "_YAML", y)
+    monkeypatch.setattr(sp, "_sponsors_url", lambda: "")
+    out = sp.load()
+    assert out[0].name == "Caf\u00e9\u201d Security"
+
+
 def test_featured_deterministic_and_from_list(monkeypatch):
     _reset()
     pool = [Sponsor("A", "https://a.example"), Sponsor("B", "https://b.example")]
