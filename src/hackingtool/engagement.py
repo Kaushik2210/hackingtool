@@ -48,13 +48,21 @@ class Engagement:
         return self.workspace / "run.log"
 
     def in_scope(self, host: str) -> bool:
-        if any(fnmatch(host, p) for p in self.scope_out):
+        # fnmatch's case sensitivity follows the OS (case-insensitive on
+        # Windows, case-sensitive on Linux/macOS — this tool's shipped
+        # platforms). Hostnames are case-insensitive by DNS convention, so
+        # lower-casing both sides keeps a scope_out pattern like
+        # "admin.example.com" from missing a discovered "Admin.Example.com"
+        # and letting an excluded host get scanned anyway.
+        host = host.lower()
+        if any(fnmatch(host, p.lower()) for p in self.scope_out):
             return False
-        return any(fnmatch(host, p) for p in self.scope_in)
+        return any(fnmatch(host, p.lower()) for p in self.scope_in)
 
     def is_excluded(self, host: str) -> bool:
         """True if host matches any scope_out exclusion pattern."""
-        return any(fnmatch(host, p) for p in self.scope_out)
+        host = host.lower()
+        return any(fnmatch(host, p.lower()) for p in self.scope_out)
 
     def log(self, msg: str) -> None:
         self.workspace.mkdir(parents=True, exist_ok=True)
