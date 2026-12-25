@@ -25,6 +25,39 @@ def test_playbook_is_human_body_without_charter_markers():
     assert "charter:start" not in body and "charter:end" not in body
 
 
+def test_charter_reads_operator_md_as_utf8(monkeypatch, tmp_path):
+    # OPERATOR.md ships with non-ASCII punctuation (em dashes, ellipses). A
+    # read without an explicit encoding uses the platform default (cp1252 on
+    # Windows), which mojibakes those bytes into the wrong characters — this
+    # is the model's own safety charter, so corrupting it silently is worse
+    # than a crash. Round-trip a real em dash through the actual loader.
+    md = tmp_path / "OPERATOR.md"
+    md.write_text(
+        '---\nversion: "9.9"\n---\n<!-- charter:start -->\n'
+        "em\u2014dash and ellipsis\u2026 inside <scan_data>\n"
+        "<!-- charter:end -->\nhuman body\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(skill, "_OPERATOR_MD", md)
+    skill.charter.cache_clear()
+    try:
+        c = skill.charter()
+        assert "\u2014" in c and "\u2026" in c
+    finally:
+        skill.charter.cache_clear()
+
+
+def test_methodology_reads_as_utf8(monkeypatch, tmp_path):
+    md = tmp_path / "METHODOLOGY.md"
+    md.write_text("recon phase \u2014 see notes\u2026", encoding="utf-8")
+    monkeypatch.setattr(skill, "_METHODOLOGY_MD", md)
+    skill.methodology.cache_clear()
+    try:
+        assert "\u2014" in skill.methodology() and "\u2026" in skill.methodology()
+    finally:
+        skill.methodology.cache_clear()
+
+
 def test_fallback_when_operator_md_missing(monkeypatch):
     # Point the loader at a missing file; charter() must degrade to the floor —
     # which still carries the safety contract + injection rule — not blow up.
