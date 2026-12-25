@@ -11,6 +11,20 @@ def test_load_pipeline_reads_yaml():
     assert p["name"] == "recon"
     assert [s["tool"] for s in p["steps"]] == ["subfinder", "httpx", "nuclei"]
 
+def test_load_pipeline_handles_non_ascii_content(monkeypatch, tmp_path):
+    # A future pipeline with a non-ASCII comment or label (e.g. a curly quote
+    # pasted from a doc) must not crash the whole run on Windows (cp1252
+    # default): read_text() without encoding="utf-8" raises UnicodeDecodeError
+    # on bytes like U+201D's 0xE2 0x80 0x9D ("maps to <undefined>" at 0x9d).
+    monkeypatch.setattr(orchestrator, "PIPELINES_DIR", tmp_path)
+    (tmp_path / "custom.yaml").write_text(
+        '# note: a \u201ccustom\u201d pipeline\n'
+        'name: custom\nsteps: []\n',
+        encoding="utf-8",
+    )
+    p = orchestrator.load_pipeline("custom")
+    assert p["name"] == "custom"
+
 def test_run_pipeline_wires_stdin_and_normalizes(tmp_path, monkeypatch):
     _root(tmp_path, monkeypatch)
     e = engagement.create("acme", targets=["example.com"])
