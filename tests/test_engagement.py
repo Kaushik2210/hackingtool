@@ -25,6 +25,18 @@ def test_scope_matching(tmp_path, monkeypatch):
     assert e.in_scope("evil.test") is False
 
 
+def test_scope_matching_is_case_insensitive(tmp_path, monkeypatch):
+    # fnmatch's case sensitivity follows the OS: case-sensitive on Linux/macOS,
+    # where this tool actually ships. Hostnames are case-insensitive by DNS
+    # convention — a tool like Sublist3r can return "Admin.Example.com" for a
+    # scope_out pattern of "admin.example.com", and that must still exclude it.
+    _root(tmp_path, monkeypatch)
+    e = engagement.create("acme", scope_in=["*.EXAMPLE.com"], scope_out=["Admin.Example.com"])
+    assert e.in_scope("DEV.example.com") is True
+    assert e.in_scope("admin.example.com") is False
+    assert e.is_excluded("ADMIN.EXAMPLE.COM") is True
+
+
 def test_scope_defaults_to_targets(tmp_path, monkeypatch):
     _root(tmp_path, monkeypatch)
     e = engagement.create("acme", targets=["example.com"])
