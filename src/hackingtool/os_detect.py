@@ -52,7 +52,7 @@ def detect() -> OSInfo:
                     k, _, v = line.partition("=")
                     os_release[k.strip()] = v.strip().strip('"')
                 break
-            except FileNotFoundError:
+            except (FileNotFoundError, PermissionError):
                 continue
 
         info.distro_id      = os_release.get("ID", "").lower()
