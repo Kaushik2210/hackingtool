@@ -73,6 +73,15 @@ def test_load_targets_inline_vs_file(tmp_path):
     f.write_text("a.com\nb.com\n\n")
     assert hackingtool._load_targets(str(f)) == ["a.com", "b.com"]
 
+
+def test_load_targets_strips_bom(tmp_path):
+    # Notepad and many Windows editors still write a UTF-8 BOM for "UTF-8".
+    # A plain utf-8 decode leaves it attached to the first line as a literal
+    # U+FEFF, silently corrupting that one target.
+    f = tmp_path / "t.txt"
+    f.write_bytes("example.com\nexample.org\n".encode("utf-8-sig"))
+    assert hackingtool._load_targets(str(f)) == ["example.com", "example.org"]
+
 def test_run_headless_dispatches(tmp_path, monkeypatch):
     import hackingtool.engagement as engagement
     monkeypatch.setattr(engagement, "ENGAGEMENTS_ROOT", tmp_path)

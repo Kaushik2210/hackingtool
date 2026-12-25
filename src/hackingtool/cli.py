@@ -769,7 +769,11 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 def _load_targets(spec: str) -> list[str]:
     p = Path(spec)
     if p.is_file():
-        return [ln.strip() for ln in p.read_text().splitlines() if ln.strip()]
+        # utf-8-sig: a targets file saved by Notepad/many Windows editors as
+        # "UTF-8" still carries a BOM. Plain utf-8 leaves it attached to the
+        # first line as a literal U+FEFF character, silently corrupting that
+        # one target (e.g. "\ufeffexample.com" instead of "example.com").
+        return [ln.strip() for ln in p.read_text(encoding="utf-8-sig").splitlines() if ln.strip()]
     return [spec]
 
 
