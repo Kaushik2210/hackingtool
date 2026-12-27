@@ -82,7 +82,11 @@ def _cmd_logger() -> logging.Logger:
     logger.setLevel(logging.INFO)
     logger.propagate = False  # don't leak into root/console
     if not logger.handlers:
-        handler = logging.FileHandler(log_dir / "commands.log")
+        # cmd can carry a non-ASCII path (e.g. a non-English Windows username
+        # under _in_tools_dir()); pin utf-8 so FileHandler's default locale
+        # encoding (cp1252 on most Western Windows installs) can't silently
+        # drop the log line and spew a UnicodeEncodeError to stderr.
+        handler = logging.FileHandler(log_dir / "commands.log", encoding="utf-8")
         handler.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
         logger.addHandler(handler)
     return logger

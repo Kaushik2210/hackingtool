@@ -117,6 +117,25 @@ def test_run_shell_logs_command_and_exit_code(monkeypatch):
     assert logged == ["exit=3 :: exit 3"]
 
 
+def test_cmd_logger_handles_non_ascii_command(monkeypatch, tmp_path, capsys):
+    # A non-ASCII home directory (common on non-English Windows installs, e.g.
+    # Cyrillic/CJK usernames) ends up inside logged commands like
+    # "git -C {dirname} pull". logging.FileHandler's default encoding follows
+    # the OS locale (cp1252 on most Western Windows installs), which cannot
+    # represent many non-ASCII characters and silently drops the log line
+    # while dumping a UnicodeEncodeError traceback to stderr.
+    import platformdirs
+
+    monkeypatch.setattr(platformdirs, "user_log_dir", lambda name: str(tmp_path))
+    core._cmd_logger.cache_clear()
+    try:
+        logger = core._cmd_logger()
+        logger.info("exit=%s :: %s", 0, "git -C /home/\u4e2d\u6587/repo pull")
+        assert "Logging error" not in capsys.readouterr().err
+    finally:
+        core._cmd_logger.cache_clear()
+
+
 def test_ask_quits_on_eof(monkeypatch):
     # ask now delegates to prompt.simple, which reads via input(); EOF still
     # cleanly quits (SystemExit) instead of crashing the menu loop.
