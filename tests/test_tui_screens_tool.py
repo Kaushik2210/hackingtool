@@ -134,6 +134,26 @@ def test_back_pops_screen():
     asyncio.run(run())
 
 
+def test_detail_survives_markup_in_description():
+    # A /find-discovered tool's description comes straight from GitHub's API
+    # (repo.description) — attacker/third-party-influenced free text. A
+    # one-liner like "Detects exposed [/.git] folders" is plain, ordinary
+    # English, but "[/.git]" parses as a Rich markup closing tag with no
+    # matching open tag, raising MarkupError when the Static widget renders
+    # it (markup defaults to True) and breaking the tool detail screen.
+    row = ToolRow(index=0, title="scanner (discovered)",
+                  description="Detects exposed [/.git] folders on target hosts",
+                  url="https://github.com/foo/bar", installed=False, obj=_Fake())
+
+    async def run():
+        async with _App(row).run_test() as pilot:
+            await _until_screen(pilot, ToolScreen)   # must not raise MarkupError
+            text = pilot.app.screen.query_one("#tool-detail").content
+            assert "[/.git]" in str(text)
+
+    asyncio.run(run())
+
+
 def test_waits_before_redrawing_over_tool_output(monkeypatch):
     # The TUI redrew as soon as the tool returned, hiding everything it printed.
     row = _row()

@@ -27,7 +27,11 @@ class ToolScreen(HTScreen):
         return f" {r.title}   {state}\n {r.description}\n {r.url}"
 
     def content(self) -> ComposeResult:
-        yield Static(self._detail_text(), id="tool-detail")
+        # markup=False: title/description can be a /find-discovered tool's
+        # GitHub-sourced free text (repo.full_name / repo.description) —
+        # ordinary text like "Detects exposed [/.git] folders" parses as an
+        # unmatched Rich markup closing tag and raises MarkupError otherwise.
+        yield Static(self._detail_text(), id="tool-detail", markup=False)
         yield OptionList(
             Option(f"{glyphs.RUN} Run", id="run"),
             Option("↻ Install", id="install"),
