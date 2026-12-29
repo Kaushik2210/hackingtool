@@ -175,8 +175,13 @@ def _run_step(step: Step, n: int, total: int, workspace: Path) -> None:
     console.print(f"[dim]─ step {n}/{total} ─[/dim] [cyan]{escape(' '.join(step.argv))}[/cyan]")
     try:
         # ponytail: capture-then-print; switch to Popen line-streaming if long tools feel laggy.
+        # encoding/errors: a scanned target's banner/page title can carry a
+        # byte undefined in the OS locale's default codec (e.g. cp1252 on
+        # Windows); without this, subprocess's own background reader thread
+        # raises UnicodeDecodeError, silently losing proc.stdout (None).
         proc = subprocess.run(step.argv, cwd=str(workspace), capture_output=True,
-                              text=True, timeout=STEP_TIMEOUT, check=False)
+                              text=True, timeout=STEP_TIMEOUT, check=False,
+                              encoding="utf-8", errors="replace")
     except subprocess.TimeoutExpired:
         console.print(f"[error]✗ step {n} timed out after {STEP_TIMEOUT}s[/error]")
         _audit(workspace, f"step {n} TIMEOUT after {STEP_TIMEOUT}s")

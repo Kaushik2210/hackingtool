@@ -1,5 +1,6 @@
 import json
 import subprocess
+import sys
 
 from hackingtool import ai_goal, skill
 
@@ -193,6 +194,21 @@ def test_run_step_survives_non_ascii_output(monkeypatch, tmp_path):
     ai_goal._run_step(step, 1, 1, tmp_path)   # must not raise UnicodeEncodeError
     assert "\u2714" in (tmp_path / "step-1-x.txt").read_text(encoding="utf-8")
     assert "\u2714" in (tmp_path / "run.log").read_text(encoding="utf-8")
+
+
+def test_run_step_pins_utf8_on_real_subprocess(tmp_path):
+    # A real tool's stdout/stderr is decoded by subprocess itself before
+    # _run_step ever sees it. Without an explicit encoding, text=True falls
+    # back to the OS locale (cp1252 on most Western Windows installs), whose
+    # background reader thread raises UnicodeDecodeError on bytes like a
+    # UTF-8 curly quote (plausible in a scanned target's page title/banner) —
+    # silently losing proc.stdout (None) instead of raising in this thread.
+    code = ('import sys; sys.stdout.buffer.write('
+            '"\\u201cCurly\\u201d quote test".encode("utf-8"))')
+    step = ai_goal.Step("python", [sys.executable, "-c", code], "why", installed=True)
+    ai_goal._run_step(step, 1, 1, tmp_path)
+    out = (tmp_path / "step-1-python.txt").read_text(encoding="utf-8")
+    assert "\u201cCurly\u201d quote test" in out
 
 
 def test_run_skips_uninstalled_and_runs_installed(monkeypatch, tmp_path):
