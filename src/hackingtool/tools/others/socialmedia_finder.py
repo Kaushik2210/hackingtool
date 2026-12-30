@@ -87,7 +87,10 @@ class SocialScan(HackingTool):
     def run(self):
         name = input(
             "Enter Username or Emailid (if both then please space between email & username) >> ")
-        subprocess.run(["sudo", "socialscan", f"{name}"])
+        # Bug fix: the prompt tells the user to space-separate multiple
+        # queries, but passing the whole string as one argv element made
+        # socialscan look up that literal string instead of each query.
+        subprocess.run(["sudo", "socialscan", *name.split()])
 
 
 class SocialMediaFinderTools(HackingToolsCollection):
