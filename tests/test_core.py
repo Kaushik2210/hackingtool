@@ -216,3 +216,17 @@ def test_sherlock_install_does_not_reference_missing_requirements_file():
     from hackingtool.tools.others.socialmedia_finder import Sherlock
 
     assert not any("requirements.txt" in c for c in Sherlock.INSTALL_COMMANDS)
+
+
+def test_show_info_survives_markup_in_description():
+    # A /find-discovered tool's description comes straight from GitHub's API
+    # (repo.description) — attacker/third-party-influenced free text. A
+    # one-liner like "Detects exposed [/.git] folders" is plain, ordinary
+    # English, but "[/.git]" parses as a Rich markup closing tag with no
+    # matching open tag, raising MarkupError when show_info() interpolates it
+    # unescaped into a markup string.
+    t = core.HackingTool(installable=False, runnable=False)
+    t.TITLE = "scanner (discovered)"
+    t.DESCRIPTION = "Detects exposed [/.git] folders on target hosts"
+
+    t.show_info()  # must not raise MarkupError

@@ -10,6 +10,7 @@ from platform import system
 
 from rich import box
 from rich.console import Console
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
@@ -244,11 +245,15 @@ class HackingTool:
         return False
 
     def show_info(self):
-        desc = f"[cyan]{self.DESCRIPTION}[/cyan]"
+        # escape(): DESCRIPTION can be a /find-discovered tool's GitHub-sourced
+        # free text (repo.description) — ordinary text like "Detects exposed
+        # [/.git] folders" parses as an unmatched Rich markup closing tag and
+        # raises MarkupError otherwise.
+        desc = f"[cyan]{escape(self.DESCRIPTION)}[/cyan]"
         if self.PROJECT_URL:
-            desc += f"\n[url]🔗 {self.PROJECT_URL}[/url]"
+            desc += f"\n[url]🔗 {escape(self.PROJECT_URL)}[/url]"
         if self.ARCHIVED:
-            desc += f"\n[archived]⚠ ARCHIVED: {self.ARCHIVED_REASON}[/archived]"
+            desc += f"\n[archived]⚠ ARCHIVED: {escape(self.ARCHIVED_REASON)}[/archived]"
         console.print(Panel(
             desc,
             title=f"[{THEME_PRIMARY}]{self.TITLE}[/{THEME_PRIMARY}]",
